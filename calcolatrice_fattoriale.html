@@ -1,0 +1,141 @@
+
+<style>
+.calc-wrap { padding: 1.5rem 0; max-width: 480px; margin: 0 auto; }
+.display { background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.5rem 1.25rem; margin-bottom: 1rem; text-align: right; }
+.display-sub { font-size: 13px; color: var(--color-text-tertiary); margin: 0 0 4px; min-height: 18px; }
+.display-main { font-size: 32px; font-weight: 500; color: var(--color-text-primary); margin: 0; word-break: break-all; line-height: 1.2; }
+.display-result { font-size: 14px; color: var(--color-text-secondary); margin: 8px 0 0; min-height: 20px; line-height: 1.4; }
+.keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+button.key { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 0; height: 56px; font-size: 16px; font-weight: 400; color: var(--color-text-primary); cursor: pointer; transition: background 0.1s; display: flex; align-items: center; justify-content: center; }
+button.key:hover { background: var(--color-background-secondary); }
+button.key:active { transform: scale(0.97); }
+button.key.accent { background: var(--color-background-info); color: var(--color-text-info); border-color: transparent; font-weight: 500; }
+button.key.accent:hover { filter: brightness(0.96); }
+button.key.danger { background: var(--color-background-danger); color: var(--color-text-danger); border-color: transparent; }
+button.key.fact { background: var(--color-background-success); color: var(--color-text-success); border-color: transparent; font-size: 18px; font-weight: 500; grid-column: span 2; }
+button.key.fact:hover { filter: brightness(0.96); }
+.history { margin-top: 1rem; border-top: 0.5px solid var(--color-border-tertiary); padding-top: 0.75rem; }
+.history-title { font-size: 12px; color: var(--color-text-tertiary); margin-bottom: 6px; }
+.history-list { font-size: 13px; color: var(--color-text-secondary); line-height: 1.8; max-height: 80px; overflow-y: auto; }
+.history-list span { display: block; }
+</style>
+
+<div class="calc-wrap">
+  <div class="display">
+    <p class="display-sub" id="sub"></p>
+    <p class="display-main" id="main">0</p>
+    <p class="display-result" id="result"></p>
+  </div>
+
+  <div class="keypad">
+    <button class="key danger" onclick="clear_()">C</button>
+    <button class="key" onclick="del_()">⌫</button>
+    <button class="key" onclick="append('00')">00</button>
+    <button class="key" onclick="append('0')">0</button>
+
+    <button class="key" onclick="append('7')">7</button>
+    <button class="key" onclick="append('8')">8</button>
+    <button class="key" onclick="append('9')">9</button>
+    <button class="key accent" onclick="append('1')">1</button>
+
+    <button class="key" onclick="append('4')">4</button>
+    <button class="key" onclick="append('5')">5</button>
+    <button class="key" onclick="append('6')">6</button>
+    <button class="key accent" onclick="append('2')">2</button>
+
+    <button class="key" onclick="append('1')">1</button>
+    <button class="key" onclick="append('2')">2</button>
+    <button class="key" onclick="append('3')">3</button>
+    <button class="key accent" onclick="append('3')">3</button>
+
+    <button class="key fact" onclick="calcFact()">n! calcola</button>
+    <button class="key accent" onclick="append('4')">4</button>
+    <button class="key accent" onclick="append('5')">5</button>
+  </div>
+
+  <div class="history">
+    <div class="history-title">Cronologia</div>
+    <div class="history-list" id="hist">—</div>
+  </div>
+</div>
+
+<script>
+let current = '';
+const mainEl = document.getElementById('main');
+const subEl = document.getElementById('sub');
+const resultEl = document.getElementById('result');
+const histEl = document.getElementById('hist');
+const histItems = [];
+
+function updateDisplay() {
+  mainEl.textContent = current === '' ? '0' : current;
+}
+
+function append(d) {
+  if (current.length >= 6) return;
+  if (current === '0' && d !== '00') { current = d; }
+  else if (d === '00') { current = current === '' ? '0' : current + '00'; }
+  else { current += d; }
+  subEl.textContent = '';
+  resultEl.textContent = '';
+  updateDisplay();
+}
+
+function clear_() {
+  current = '';
+  subEl.textContent = '';
+  resultEl.textContent = '';
+  updateDisplay();
+}
+
+function del_() {
+  current = current.slice(0, -1);
+  updateDisplay();
+}
+
+function factorial(n) {
+  if (n < 0) return null;
+  if (n > 170) return Infinity;
+  let r = BigInt(1);
+  for (let i = 2n; i <= BigInt(n); i++) r *= i;
+  return r;
+}
+
+function formatBig(n) {
+  const s = n.toString();
+  if (s.length > 24) {
+    return s.slice(0, 6) + '...' + s.slice(-6) + ' (' + s.length + ' cifre)';
+  }
+  return s.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+function calcFact() {
+  const n = parseInt(current, 10);
+  if (current === '' || isNaN(n)) {
+    resultEl.textContent = 'Inserisci un numero intero.';
+    resultEl.style.color = 'var(--color-text-danger)';
+    return;
+  }
+  if (n < 0) {
+    resultEl.textContent = 'Il fattoriale non è definito per numeri negativi.';
+    resultEl.style.color = 'var(--color-text-danger)';
+    return;
+  }
+  const res = factorial(n);
+  subEl.textContent = n + '! =';
+  if (res === Infinity) {
+    resultEl.textContent = '∞ (numero troppo grande)';
+    resultEl.style.color = 'var(--color-text-warning)';
+    mainEl.textContent = n;
+    return;
+  }
+  const formatted = formatBig(res);
+  resultEl.textContent = formatted;
+  resultEl.style.color = 'var(--color-text-success)';
+
+  const entry = document.createElement('span');
+  entry.textContent = n + '! = ' + formatted;
+  histItems.unshift(entry.textContent);
+  histEl.innerHTML = histItems.slice(0, 8).map(x => `<span>${x}</span>`).join('');
+}
+</script>
